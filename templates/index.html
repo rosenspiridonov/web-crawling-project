@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Job Listings Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <h1>Job Listings Tracker</h1>
+        <p class="subtitle">Minimal crawler for job listing pages.</p>
+      </header>
+
+      <form method="post" class="card form">
+        <label>
+          Seed URL
+          <input type="url" name="url" placeholder="https://realpython.github.io/fake-jobs/" required value="{{ request.form.url or '' }}">
+        </label>
+        <label>
+          Max pages
+          <input type="number" name="max_pages" min="1" value="{{ request.form.max_pages or 1 }}">
+        </label>
+        <label>
+          Keyword
+          <input type="text" name="keyword" placeholder="python" value="{{ request.form.keyword or '' }}">
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" name="insecure" {% if request.form.insecure %}checked{% endif %}>
+          Ignore SSL certificate errors
+        </label>
+        <button type="submit">Crawl</button>
+      </form>
+
+      {% if error %}
+      <div class="card error">{{ error }}</div>
+      {% endif %}
+
+      {% if data %}
+      <section class="card">
+        <h2>Summary</h2>
+        <div class="meta">
+          <span>Pages: {{ data.pages_crawled }}</span>
+          <span>Jobs: {{ data.jobs | length }}</span>
+          <span>Keyword matches: {{ data.keyword_matches }} ({{ data.keyword_match_scope }})</span>
+        </div>
+        <div class="meta">
+          <span>Output: {{ data.output_path }}</span>
+        </div>
+        {% if data.blocked_by_robots %}
+        <p class="note">Blocked by robots.txt.</p>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>Job Listings</h2>
+        {% if data.jobs %}
+        <div class="jobs">
+          {% for job in data.jobs %}
+          <article class="job">
+            <h3>
+              {% if job.link %}
+              <a href="{{ job.link }}" target="_blank" rel="noopener">{{ job.title or 'Untitled' }}</a>
+              {% else %}
+              {{ job.title or 'Untitled' }}
+              {% endif %}
+            </h3>
+            <div class="job-meta">
+              {% if job.company %}<span>{{ job.company }}</span>{% endif %}
+              {% if job.location %}<span>{{ job.location }}</span>{% endif %}
+              {% if job.date %}<span>{{ job.date }}</span>{% endif %}
+            </div>
+            {% if job.snippet %}<p>{{ job.snippet }}</p>{% endif %}
+            <div class="job-source">{{ job.source_url }}</div>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="note">No job listings detected. See page metadata below.</p>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>Pages</h2>
+        <div class="pages">
+          {% for page in data.pages %}
+          <details class="page">
+            <summary>{{ page.url }}</summary>
+            <div class="page-body">
+              <div><strong>Title:</strong> {{ page.title }}</div>
+              <div><strong>Status:</strong> {{ page.status_code }} {{ page.content_type }}</div>
+              <div><strong>Word count:</strong> {{ page.word_count }}</div>
+              <div><strong>Fetched:</strong> {{ page.fetched_at }}</div>
+              {% if page.meta_description %}
+              <div><strong>Description:</strong> {{ page.meta_description }}</div>
+              {% endif %}
+              {% if page.headings %}
+              <div><strong>Headings:</strong> {{ page.headings | join(' • ') }}</div>
+              {% endif %}
+              {% if page.text_sample %}
+              <div><strong>Sample:</strong> {{ page.text_sample }}</div>
+              {% endif %}
+            </div>
+          </details>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+    </main>
+  </body>
+</html>
